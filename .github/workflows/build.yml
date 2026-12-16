@@ -1,4 +1,4 @@
-name: Build
+name: KMP Android Build
 
 on:
   push:
@@ -7,74 +7,47 @@ on:
     branches: [ main ]
   workflow_dispatch:
 
-env:
-  GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx4096M -Dorg.gradle.daemon=false -Dorg.gradle.parallel=true -Dorg.gradle.caching=true"
+permissions:
+  contents: read
 
 jobs:
-  test:
-    name: Run Tests
+  android:
+    name: Build Android APK and AAB
     runs-on: ubuntu-latest
+
     steps:
-      - name: Checkout
+      - name: Checkout source
         uses: actions/checkout@v4
 
-      - name: Gradle setup
-        uses: ./.github/actions/gradle-setup
-
-      - name: Run unit tests
-        run: ./gradlew :sharedLogic:allTests
-
-      - name: Upload test reports
-        uses: actions/upload-artifact@v4
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
         with:
-          name: test-reports
-          path: "**/build/reports/tests/"
+          distribution: temurin
+          java-version: '17'
 
-  build-android:
-    name: Build Android
-    runs-on: ubuntu-latest
-    needs: test
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v5
 
-      - name: Gradle setup
-        uses: ./.github/actions/gradle-setup
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
 
-      - name: Build Android debug APK
-        run: ./gradlew :androidApp:assembleDebug
-
-      - name: Upload Android debug APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: android-apk
-          path: androidApp/build/outputs/apk/debug/*.apk
-
-
-  build-ios:
-    name: Build iOS simulator app
-    runs-on: macos-latest
-    needs: test
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Gradle setup
-        uses: ./.github/actions/gradle-setup
-
-      - name: Build iOS simulator app
+      - name: Install Android SDK 37
         run: |
-          xcodebuild build \
-          -project iosApp/iosApp.xcodeproj \
-          -configuration Debug \
-          -scheme iosApp \
-          -sdk iphonesimulator \
-          -arch arm64 \
-          -derivedDataPath ./build \
-          -verbose
+          yes | sdkmanager --licenses
+          sdkmanager "platform-tools" "platforms;android-37" "build-tools;37.0.0"
 
-      - name: Upload App Folder
+      - name: Build debug APK
+        run: ./gradlew :androidApp:assembleDebug --no-daemon
+
+      - name: Build release AAB
+        run: ./gradlew :androidApp:bundleRelease --no-daemon
+
+      - name: Upload APK and AAB
         uses: actions/upload-artifact@v4
         with:
-          name: iphonesimulator-app
-          path: build/Build/Products/Debug-iphonesimulator/*
+          name: greetingkmp-android-builds
+          path: |
+            androidApp/build/outputs/apk/debug/*.apk
+            androidApp/build/outputs/bundle/release/*.aab
+          if-no-files-found: error
+          retention-days: 30

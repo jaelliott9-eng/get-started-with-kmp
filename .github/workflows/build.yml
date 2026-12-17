@@ -28,7 +28,10 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v5
 
-      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3ckages: |
+            platform-tools
+            platforms;android-37
+            build-tools;37.0.0
         uses: android-actions/setup-android@v3
 
       - name: Install Android SDK 37

@@ -28,16 +28,19 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v5
 
-        uses: android-actions/setup-android@v3ckages: |
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: |
             platform-tools
             platforms;android-37
             build-tools;37.0.0
-        uses: android-actions/setup-android@v3
 
-      - name: Install Android SDK 37
-        run: |
-          yes | sdkmanager --licenses
-          sdkmanager "platform-tools" "platforms;android-37" "build-tools;37.0.0"
+      - name: Accept Android SDK licenses
+        run: yes | sdkmanager --licenses
+
+      - name: Grant Gradle execution permission
+        run: chmod +x ./gradlew
 
       - name: Build debug APK
         run: ./gradlew :androidApp:assembleDebug --no-daemon
